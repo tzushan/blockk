@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>幾何大師：50關空間修煉 (智能修正終極版)</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --accent: #38bdf8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark-cell: #0b0f19;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: #fff;
+            font-family: 'Segoe UI', "微軟正黑體", sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* 🚪 門戶歡迎畫面 */
+        #welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 95%;
+            max-width: 850px;
+            min-height: 500px;
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            text-align: center;
+            box-sizing: border-box;
+            padding: 25px;
+            border: 1px solid #334155;
+            margin: 10px;
+        }
+        #welcome-screen h1 {
+            font-size: clamp(28px, 6vw, 48px);
+            color: var(--accent);
+            margin: 0 0 10px 0;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+            letter-spacing: 2px;
+        }
+        #welcome-screen p {
+            color: #94a3b8;
+            font-size: clamp(14px, 4vw, 18px);
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+        .start-play-btn {
+            background: #facc15;
+            color: #000;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 15px 45px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.3);
+        }
+
+        /* 🏠 選關首頁大廳 */
+        #home-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 95%;
+            max-width: 850px;
+            padding: 20px;
+            background: var(--panel);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+            margin: 10px;
+        }
+        #home-screen h1 {
+            margin: 0 0 5px 0;
+            color: var(--accent);
+            font-size: clamp(22px, 5vw, 32px);
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+        
+        /* 🏪 外觀商店區樣式 */
+        .shop-section {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        .shop-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #facc15;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
+        }
+        .shop-item {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .shop-item.active { border-color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .skin-preview { width: 30px; height: 30px; margin: 0 auto 6px auto; border-radius: 6px; }
+        .skin-name { font-weight: bold; font-size: 12px; margin-bottom: 4px; }
+        .skin-cost { font-size: 11px; color: #a855f7; }
+
+        /* 🛡️ 關卡選單棋盤 */
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+            gap: 8px;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 5px;
+            box-sizing: border-box;
+            border-top: 1px solid #334155;
+            padding-top: 15px;
+        }
+        .level-btn {
+            background: #334155; color: #cbd5e1; border: 2px solid #475569;
+            height: 44px; border-radius: 10px; font-size: 15px; font-weight: bold;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .level-btn.unlocked { background: #0284c7; color: #fff; border-color: var(--accent); }
+        .level-btn.locked { opacity: 0.3; cursor: not-allowed; background: #1e293b; color: #64748b; border-color: #334155; }
+
+        /* 🎮 遊戲主戰場 */
+        #game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        #ui-header {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 95%;
+            max-width: 850px;
+            padding: 12px;
+            background: var(--panel);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            box-sizing: border-box;
+        }
+
+        @media(min-width: 600px) {
+            #ui-header { flex-direction: row; justify-content: space-between; align-items: center; }
+        }
+
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .home-icon-btn {
+            background: #334155; border: 1px solid #475569; color: #fff;
+            font-size: 18px; width: 40px; height: 40px; border-radius: 10px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        .music-toggle-btn {
+            background: #475569; border: 1px solid #64748b; color: #fff;
+            font-size: 13px; padding: 0 10px; height: 40px; border-radius: 10px;
+            cursor: pointer; display: flex; align-items: center; gap: 4px;
+        }
+        .music-toggle-btn.playing { background: rgba(16, 185, 129, 0.2); border-color: var(--success); color: #10b981; }
+
+        .info-box { font-size: 16px; font-weight: bold; }
+        .info-box span { color: #facc15; font-size: 20px; }
+        #phase-title { color: var(--accent); font-size: 13px; margin-top: 2px; }
+
+        .header-right { display: flex; gap: 8px; width: 100%; justify-content: space-between; }
+        @media(min-width: 600px) { .header-right { width: auto; justify-content: flex-end; } }
+
+        .btn {
+            background: #facc15; color: #000; border: none;
+            padding: 8px 14px; font-size: 13px; font-weight: bold;
+            border-radius: 8px; cursor: pointer;
+        }
+        .btn-reset { background: #4b5563; color: #fff; border: 1px solid #6b7280; }
+
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 95%;
+            max-width: 850px;
+            background: var(--panel);
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        @media(min-width: 700px) {
+            #game-container { flex-direction: row; min-height: 540px; }
+        }
+
+        #board-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        @media(min-width: 700px) { #board-container { width: 420px; flex-shrink: 0; } }
+
+        #board {
+            display: grid;
+            background: var(--dark-cell);
+            border: 3px solid #475569;
+            border-radius: 8px;
+            position: relative;
+            touch-action: none;
+        }
+
+        .cell { border: 1px solid rgba(255,255,255,0.05); box-sizing: border-box; }
+        .cell.obstacle {
+            background-color: #334155;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(0,0,0,0.3) 5px, rgba(0,0,0,0.3) 10px);
+        }
+
+        #rack-container { 
+            flex: 1; display: flex; flex-direction: column; width: 100%; min-height: 200px; 
+        }
+        #rack {
+            flex: 1; background: rgba(0,0,0,0.2); border-radius: 12px;
+            padding: 12px; position: relative; border: 2px dashed #475569; overflow-y: auto;
+            min-height: 220px;
+        }
+
+        .piece { position: absolute; cursor: grab; display: grid; touch-action: none; }
+        .piece.locked { cursor: not-allowed; opacity: 0.75; pointer-events: none; }
+        .block { box-sizing: border-box; }
+
+        /* ================= 🎨 皮膚視覺庫 ================= */
+        .skin-default { border: 1.5px solid rgba(255,255,255,0.3); border-radius: 5px; box-shadow: inset 0 0 8px rgba(255,255,255,0.2); }
+        .skin-pixel { border: 3px solid #000; box-shadow: inset -3px -3px 0px rgba(0,0,0,0.4), inset 3px 3px 0px rgba(255,255,255,0.4); border-radius: 0px; }
+        .skin-comic { border: 2px solid #000; border-radius: 4px; box-shadow: 2px 2px 0px #000; background-image: radial-gradient(rgba(0,0,0,0.15) 15%, transparent 20%); background-size: 6px 6px; }
+        .skin-crayon { border: 2px dashed rgba(255,255,255,0.5); border-radius: 12px 4px 10px 5px; box-shadow: inset 1px 1px 6px rgba(0,0,0,0.2); }
+        .skin-neon { border: 1.5px solid #fff; border-radius: 4px; box-shadow: 0 0 8px currentColor, inset 0 0 6px rgba(255,255,255,0.6); filter: brightness(1.2); }
+        .skin-gold { border: 1.5px solid #fef08a; border-radius: 4px; background-image: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 50%) !important; box-shadow: inset 0 0 10px rgba(0,0,0,0.3), 1px 1px 3px rgba(0,0,0,0.4); }
+        .skin-obsidian { border: 1.5px solid rgba(255,255,255,0.1); border-radius: 8px; box-shadow: inset 0 4px 6px rgba(255,255,255,0.15), inset 0 -4px 6px rgba(0,0,0,0.6); filter: saturate(0.8) brightness(0.9); }
+        .skin-jade { border: 2px solid rgba(255,255,255,0.2); border-radius: 50% 40% 50% 40% / 40% 50% 40% 50%; box-shadow: inset 0 0 12px rgba(255,255,255,0.4); filter: contrast(1.1); }
+
+        #rule-bar {
+            width: 100%; text-align: center; padding: 6px; margin-bottom: 10px;
+            border-radius: 8px; font-weight: bold; font-size: 13px; display: none; box-sizing: border-box;
+        }
+        .rule-active { display: block !important; background: rgba(249, 115, 22, 0.15); color: #f97316; border: 1px solid #f97316; }
+
+        /* 彈出視窗固定高覆蓋層 */
+        .modal {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.98); border-radius: 16px; z-index: 2000;
+            flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 15px; box-sizing: border-box;
+        }
+        .modal h2 { font-size: 26px; color: var(--success); margin: 0 0 5px 0; }
+        .modal p { font-size: 14px; margin-bottom: 15px; color: #94a3b8; }
+        .modal-btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; width: 80%; max-width: 300px; }
+        @media(min-width: 500px) { .modal-btn-group { flex-direction: row; width: auto; } }
+
+        /* 📋 開局玩法規則簡報框 */
+        .rule-modal-content {
+            background: #1e293b; border: 2px solid var(--accent); border-radius: 12px;
+            padding: 20px; max-width: 350px; text-align: left; box-shadow: 0 0 25px rgba(56, 189, 248, 0.2);
+        }
+        .rule-modal-content h3 { color: #facc15; margin-top: 0; text-align: center; font-size: 20px; }
+        .rule-modal-content ul { padding-left: 20px; color: #cbd5e1; font-size: 13px; line-height: 1.6; }
+        .rule-modal-content b { color: #fff; }
+        .rule-modal-content .warn-txt { color: #ef4444; font-weight: bold; text-align: center; font-size: 13px; margin-top: 12px; background: rgba(239, 68, 68, 0.15); padding: 8px; border-radius: 6px; line-height: 1.4; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        #solution-viewer {
+            display: none; flex-direction: column; align-items: center; background: #0f172a;
+            border: 2px solid #334155; padding: 12px; border-radius: 12px; margin-bottom: 15px;
+        }
+        #mini-board { display: grid; background: var(--dark-cell); border: 2px solid #475569; border-radius: 6px; margin-bottom: 10px; }
+        .viewer-controls { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+        .sm-btn { background: #38bdf8; color: #000; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; }
+
+        /* 操作手冊面板 */
+        #guide-panel {
+            margin-top: 20px; width: 95%; max-width: 850px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 15px; box-sizing: border-box;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); margin-bottom: 20px;
+        }
+        .guide-title { font-size: 14px; font-weight: bold; color: var(--accent); margin-bottom: 10px; }
+        .guide-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media(min-width: 600px) { .guide-grid { grid-template-columns: repeat(3, 1fr); } }
+        .guide-item { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.5; color: #cbd5e1; }
+        .guide-item b { color: #facc15; display: block; margin-bottom: 4px; font-size: 13px; }
+        .highlight-item b { color: #10b981; }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen">
+        <h1>幾何大師：50關空間修煉</h1>
+        <p>歡迎來到高維度拓撲矩陣。<br>支持電腦滑鼠與手機/平板觸控，輕點積木即可翻轉角度。</p>
+        <button class="start-play-btn" onclick="enterLobby()">⚡ 開始遊玩</button>
+    </div>
+
+    <div id="home-screen">
+        <h1>幾何大師：空間修煉</h1>
+        <p style="color: #94a3b8; margin: 0 0 15px 0; font-size: 14px;">解開拓撲維度枷鎖，當前持有：<span id="home-score-val" style="color:#facc15; font-weight:bold;">0</span> ★</p>
+        
+        <div class="shop-section">
+            <div class="shop-title"><span>🏪 幾何外觀工坊</span></div>
+            <div class="shop-grid" id="shop-grid-container"></div>
+        </div>
+
+        <div class="level-grid" id="level-buttons-container"></div>
+    </div>
+
+    <div id="game-screen">
+        <div id="ui-header">
+            <div class="header-left">
+                <button class="home-icon-btn" onclick="backToHome()">🏠</button>
+                <button id="music-btn" class="music-toggle-btn" onclick="toggleBGM()">🎵 音樂：關</button>
+                <div>
+                    <div class="info-box">關卡: <span id="level-val">1</span> / 50</div>
+                    <div id="phase-title">基本形狀適應中...</div>
+                </div>
+            </div>
+            <div class="info-box">資產: <span id="score-val">0</span> ★</div>
+            <div class="header-right">
+                <button id="reset-btn" class="btn btn-reset" onclick="resetCurrentLevelPieces()">🔄 重置本關</button>
+                <button id="hint-btn" class="btn" onclick="buyHint()">💡 提示 (50★)</button>
+            </div>
+        </div>
+
+        <div id="game-container">
+            <div id="rule-bar">⚠️ 特特殊規則：相同顏色的積木必須全部相連！</div>
+            
+            <div id="board-container">
+                <div id="board"></div>
+            </div>
+
+            <div id="rack-container">
+                <div id="rack"></div>
+            </div>
+
+            <div id="start-rule-modal" class="modal" style="background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px);">
+                <div class="rule-modal-content">
+                    <h3 id="rule-modal-title">⚔️ 關卡 1 任務簡報</h3>
+                    <ul>
+                        <li><b>過關目標</b>：將下方所有積木<b>完全填滿</b>中央的灰色棋盤。</li>
+                        <li><b>旋轉積木</b>：在積木上<b>「輕點一下」</b>即可旋轉角度。</li>
+                        <li><b>放置積木</b>：<b>「按住不放」</b>並拖曳到棋盤格放開即可。</li>
+                        <li id="rule-modal-extra" style="color: #f97316; display:none;"><b>特殊限制</b>：這關開啟了高階規則，相同顏色的積木在棋盤中必須全部相連！</li>
+                    </ul>
+                    <div class="warn-txt">🚨 注意：這不是俄羅斯方塊！積木不會自行下墜，也不會消除整行！請當作「幾何拼圖」來動腦解題。</div>
+                    <button class="btn" style="width: 100%; padding: 12px; font-size: 15px; background: var(--success); color: #fff; margin-top: 15px; border-radius: 8px;" onclick="closeRuleModal()">🧠 理解！開始挑戰</button>
+                </div>
+            </div>
+
+            <div id="win-modal" class="modal">
+                <h2>🎉 完美組裝！順利通關</h2>
+                <p id="win-bonus-text">獲得積分 +50 ★</p>
+                <button class="btn" id="toggle-sol-btn" style="background:#38bdf8; margin-bottom:10px;" onclick="showSolutionsPanel()">🔍 復盤研究：查看所有解法</button>
+                
+                <div id="solution-viewer">
+                    <div id="mini-board"></div>
+                    <div class="viewer-controls">
+                        <button class="sm-btn" onclick="changeSolIdx(-1)">◀ 上一解</button>
+                        <span id="sol-counter">解法 1 / 1</span>
+                        <button class="sm-btn" onclick="changeSolIdx(1)">下一解 ▶</button>
+                    </div>
+                </div>
+
+                <div class="modal-btn-group">
+                    <button class="btn" style="background:#64748b; color:#fff;" onclick="replayCurrentLevel()">🔄 再挑戰一次</button>
+                    <button class="btn" style="padding: 10px 25px; background:#10b981; color:#fff;" onclick="nextLevel()">挑戰下一關 ▶</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="guide-panel">
+            <div class="guide-title">🎮 全端觸控操作說明</div>
+            <div class="guide-grid">
+                <div class="guide-item highlight-item">
+                    <b>🔄 旋轉與拖曳</b>
+                    用滑鼠/手指在積木上「輕點一下」即可旋轉。在積木上「按住不放並拖動」即可移入棋盤。
+                </div>
+                <div class="guide-item">
+                    <b>📱 跨端相容優化</b>
+                    無論是電腦滑鼠高速甩動，還是手機平板指尖滑行，全視窗指針追蹤技術能確保拖曳絕不斷線。
+                </div>
+                <div class="guide-item">
+                    <b>🔄 懶人一鍵重置</b>
+                    如果場地積木擺放得太凌亂，點擊頂部「重置本關」按鈕，即可讓所有積木秒速回彈至零件架。
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let score = 0;
+    let currentLevelIdx = 0;
+    let maxUnlockedLevelIdx = 0; 
+    const cellSize = 50; 
+    let activePiece = null;
+    let dragStartX = 0, dragStartY = 0;
+    let pieceStartX = 0, pieceStartY = 0;
+    let hasMovedSignificantly = false;
+
+    let currentLvlData = null;
+    let allSolutions = []; 
+    let currentSolViewerIdx = 0;
+
+    let currentSkin = 'default'; 
+    let unlockedSkins = ['default']; 
+    
+    const SKIN_SHOP = [
+        { id: 'default', name: '極光科技 (預設)', cost: 0, class: 'skin-default', previewBg: 'linear-gradient(45deg, #38bdf8, #0384c7)' },
+        { id: 'pixel', name: '經典像素 (8-Bit)', cost: 100, class: 'skin-pixel', previewBg: '#ef4444' },
+        { id: 'comic', name: '美式漫畫 (波點)', cost: 180, class: 'skin-comic', previewBg: '#eab308' },
+        { id: 'crayon', name: '繽紛蠟筆 (塗鴉)', cost: 250, class: 'skin-crayon', previewBg: '#a855f7' },
+        { id: 'neon', name: '賽博霓虹 (極光)', cost: 350, class: 'skin-neon', previewBg: '#10b981' },
+        { id: 'gold', name: '微縮黃金 (奢華)', cost: 500, class: 'skin-gold', previewBg: '#facc15' },
+        { id: 'obsidian', name: '深海黑曜 (玻璃)', cost: 650, class: 'skin-obsidian', previewBg: '#334155' },
+        { id: 'jade', name: '翡翠玉石 (古典)', cost: 800, class: 'skin-jade', previewBg: '#059669' }
+    ];
+
+    let audioCtx = null;
+    let isBGMPlaying = false;
+    let bgmIntervalId = null;
+    let bgmStep = 0;
+
+    function initAudio() { 
+        if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } 
+        if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+    }
+    
+    const BGM_MELODY = [60, 62, 64, 67, 69, 67, 64, 62, 64, 67, 69, 72, 69, 67, 64, 60];
+    const BGM_CHORDS = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]];
+
+    function startBGMLoop() {
+        if (!audioCtx) initAudio();
+        if (bgmIntervalId) clearInterval(bgmIntervalId);
+        bgmIntervalId = setInterval(() => {
+            if (!isBGMPlaying || !audioCtx) return;
+            let now = audioCtx.currentTime;
+            if (bgmStep % 2 === 0) {
+                let noteIdx = (bgmStep / 2) % BGM_MELODY.length;
+                let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(mtof(BGM_MELODY[noteIdx]), now);
+                gain.gain.setValueAtTime(0.04, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.5);
+            }
+            if (bgmStep % 8 === 0) {
+                let chordIdx = (bgmStep / 8) % BGM_CHORDS.length;
+                BGM_CHORDS[chordIdx].forEach(note => {
+                    let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(mtof(note), now);
+                    gain.gain.setValueAtTime(0.03, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+                    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 2.5);
+                });
+            }
+            bgmStep++;
+        }, 350);
+    }
+    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    function toggleBGM() {
+        initAudio();
+        const btn = document.getElementById('music-btn');
+        if (!isBGMPlaying) {
+            isBGMPlaying = true; btn.innerText = "🎵 音樂：開"; btn.classList.add('playing'); startBGMLoop(); playSound('click');
+        } else {
+            isBGMPlaying = false; btn.innerText = "🎵 音樂：關"; btn.classList.remove('playing');
+            if (bgmIntervalId) { clearInterval(bgmIntervalId); bgmIntervalId = null; }
+        }
+    }
+
+    function playSound(type) {
+        try {
+            initAudio(); if (!audioCtx) return;
+            let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            let now = audioCtx.currentTime;
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+                gain.gain.setValueAtTime(0.12, now); gain.gain.linearRampToValueAtTime(0, now + 0.08);
+                osc.start(now); osc.stop(now + 0.08);
+            } else if (type === 'drop') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(280, now); osc.frequency.setValueAtTime(350, now + 0.04);
+                gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'win') {
+                [523.25, 659.25, 783.99].forEach((freq, i) => {
+                    let o = audioCtx.createOscillator(); let g = audioCtx.createGain();
+                    o.connect(g); g.connect(audioCtx.destination); o.type = 'sine';
+                    o.frequency.setValueAtTime(freq, now + i * 0.06); o.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.4 + i * 0.06);
+                    g.gain.setValueAtTime(0.08, now + i * 0.06); g.gain.linearRampToValueAtTime(0, now + 0.5);
+                    o.start(now + i * 0.06); o.stop(now + 0.5);
+                });
+            } else if (type === 'error') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, now);
+                gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            }
+        } catch(e) {}
+    }
+
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const homeScreen = document.getElementById('home-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const levelContainer = document.getElementById('level-buttons-container');
+    const shopContainer = document.getElementById('shop-grid-container');
+    const boardEl = document.getElementById('board');
+    const rackEl = document.getElementById('rack');
+    const gameContainer = document.getElementById('game-container');
+    const winModal = document.getElementById('win-modal');
+    const startRuleModal = document.getElementById('start-rule-modal');
+    const ruleBar = document.getElementById('rule-bar');
+
+    const COLORS = ['#ef4444', '#38bdf8', '#10b981', '#a855f7', '#f97316', '#ec4899', '#eab308', '#6366f1'];
+    const ADVANCED_SHAPES = [[[1,0],[1,0],[1,1]], [[1,1,1],[0,1,0]], [[1,1],[1,0],[1,0]], [[1,0,1],[1,1,1]], [[1,1,0],[0,1,1]], [[0,1,1],[1,1,0]]];
+
+    function initProgress() {
+        const savedLevel = localStorage.getItem('geo_max_unlocked');
+        const savedScore = localStorage.getItem('geo_score');
+        const savedSkins = localStorage.getItem('geo_unlocked_skins');
+        const savedCurrentSkin = localStorage.getItem('geo_current_skin');
+        if (savedLevel !== null) maxUnlockedLevelIdx = parseInt(savedLevel);
+        if (savedScore !== null) { score = parseInt(savedScore); document.getElementById('score-val').innerText = score; document.getElementById('home-score-val').innerText = score; }
+        if (savedSkins !== null) unlockedSkins = JSON.parse(savedSkins);
+        if (savedCurrentSkin !== null) currentSkin = savedCurrentSkin;
+    }
+
+    function enterLobby() {
+        initAudio(); if(!isBGMPlaying) { toggleBGM(); } else { playSound('click'); }
+        welcomeScreen.style.display = 'none'; homeScreen.style.display = 'flex';
+        renderHomeScreen(); renderShop();
+    }
+
+    function saveProgress() {
+        localStorage.setItem('geo_max_unlocked', maxUnlockedLevelIdx); localStorage.setItem('geo_score', score);
+        localStorage.setItem('geo_unlocked_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('geo_current_skin', currentSkin);
+        document.getElementById('home-score-val').innerText = score;
+    }
+
+    function renderShop() {
+        shopContainer.innerHTML = '';
+        SKIN_SHOP.forEach(item => {
+            const block = document.createElement('div'); block.className = `shop-item ${currentSkin === item.id ? 'active' : ''}`;
+            const preview = document.createElement('div'); preview.className = `skin-preview ${item.class}`;
+            preview.style.backgroundColor = ['comic','pixel','crayon','neon','gold','obsidian','jade'].includes(item.id) ? item.previewBg : '';
+            if(item.id === 'default') preview.style.background = item.previewBg;
+            if(item.id === 'neon') preview.style.color = item.previewBg;
+
+            const name = document.createElement('div'); name.className = 'skin-name'; name.innerText = item.name;
+            const status = document.createElement('div'); status.className = 'skin-cost';
+            if (unlockedSkins.includes(item.id)) {
+                status.innerText = currentSkin === item.id ? '🟢 使用中' : '✨ 已解鎖'; status.style.color = '#10b981';
+            } else { status.innerText = `💰 ${item.cost} ★`; }
+
+            block.appendChild(preview); block.appendChild(name); block.appendChild(status);
+            block.onclick = () => handleSkinClick(item); shopContainer.appendChild(block);
+        });
+    }
+
+    function handleSkinClick(item) {
+        if (unlockedSkins.includes(item.id)) {
+            playSound('click'); currentSkin = item.id; saveProgress(); renderShop();
+        } else {
+            if (score >= item.cost) {
+                if (confirm(`確定要花費 ${item.cost}★ 兌換外觀【${item.name}】嗎？`)) {
+                    playSound('win'); score -= item.cost; unlockedSkins.push(item.id); currentSkin = item.id;
+                    document.getElementById('score-val').innerText = score; saveProgress(); renderShop();
+                }
+            } else { playSound('error'); alert(`❌ 代幣不足！解鎖此外觀需要 ${item.cost}★。`); }
+        }
+    }
+
+    function renderHomeScreen() {
+        levelContainer.innerHTML = '';
+        for (let i = 0; i < 50; i++) {
+            const btn = document.createElement('button'); btn.className = 'level-btn'; btn.innerText = i + 1;
+            if (i <= maxUnlockedLevelIdx) { btn.classList.add('unlocked'); btn.onclick = () => startGameAtLevel(i); } 
+            else { btn.classList.add('locked'); }
+            levelContainer.appendChild(btn);
+        }
+    }
+
+    function startGameAtLevel(idx) {
+        playSound('click'); currentLevelIdx = idx; homeScreen.style.display = 'none'; gameScreen.style.display = 'flex'; loadLevel(currentLevelIdx);
+    }
+
+    function backToHome() {
+        playSound('click'); const oldPieces = gameContainer.querySelectorAll('.piece'); oldPieces.forEach(p => p.remove());
+        gameScreen.style.display = 'none'; homeScreen.style.display = 'flex'; renderHomeScreen(); renderShop();
+    }
+
+    function generateSingleLevelSmooth(num) {
+        let cols = 4, rows = 4; let requireColorMatch = false; let obstacles = [];
+        if (num <= 5) { cols = 3; rows = 4; } 
+        else if (num <= 10) { cols = 4; rows = 4; }
+        else if (num <= 20) { cols = 5; rows = 4; }
+        else if (num <= 35) { cols = 6; rows = 5; }
+        else if (num <= 45) { cols = 6; rows = 6; requireColorMatch = true; }
+        else { cols = 7; rows = 6; requireColorMatch = true; obstacles = [[3,2]]; }
+
+        const totalCells = cols * rows; const playableCells = totalCells - obstacles.length;
+        let mapGrid = Array.from({ length: rows }, () => Array(cols).fill(0));
+        obstacles.forEach(o => { mapGrid[o[1]][o[0]] = -1; });
+
+        let pieceIdCounter = 1;
+        if (num <= 5) {
+            let rPattern = num % 3;
+            if (rPattern === 0) {
+                fillSubRect(mapGrid, 0, 0, 2, 2, pieceIdCounter++); fillSubRect(mapGrid, 2, 0, 1, 3, pieceIdCounter++); 
+                fillSubRect(mapGrid, 0, 2, 2, 1, pieceIdCounter++); fillSubRect(mapGrid, 0, 3, 3, 1, pieceIdCounter++); 
+            } else if (rPattern === 1) {
+                fillSubRect(mapGrid, 0, 0, 1, 3, pieceIdCounter++); fillSubRect(mapGrid, 1, 0, 1, 3, pieceIdCounter++);
+                fillSubRect(mapGrid, 2, 0, 1, 4, pieceIdCounter++); fillSubRect(mapGrid, 0, 3, 2, 1, pieceIdCounter++);
+            } else {
+                fillSubRect(mapGrid, 0, 0, 2, 2, pieceIdCounter++); fillSubRect(mapGrid, 0, 2, 2, 2, pieceIdCounter++); fillSubRect(mapGrid, 2, 0, 1, 4, pieceIdCounter++);
+            }
+        } else {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (mapGrid[r][c] !== 0) continue;
+                    let targetSize = Math.floor(Math.random() * 3) + 2;
+                    if (num > 10) { targetSize = Math.random() > 0.25 ? 4 : 3; } 
+                    else if (num <= 10 && num > 5) { targetSize = Math.floor(Math.random() * 2) + 2; }
+
+                    let coords = [[r, c]]; mapGrid[r][c] = pieceIdCounter; let attempts = 0;
+                    while (coords.length < targetSize && attempts < 40) {
+                        attempts++; let base = coords[Math.floor(Math.random() * coords.length)];
+                        let dirs = [[-1,0],[1,0],[0,-1],[0,1]]; let d = dirs[Math.floor(Math.random() * dirs.length)];
+                        let nr = base[0] + d[1], nc = base[1] + d[0];
+                        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && mapGrid[nr][nc] === 0) { mapGrid[nr][nc] = pieceIdCounter; coords.push([nr, nc]); }
+                    }
+                    pieceIdCounter++;
+                }
+            }
+        }
+
+        let piecesInfo = []; let actualBlocksSum = 0;
+        for (let id = 1; id < pieceIdCounter; id++) {
+            let itemCoords = [];
+            for(let r=0; r<rows; r++) { for(let c=0; c<cols; c++) { if (mapGrid[r][c] === id) itemCoords.push({r, c}); } }
+            if (itemCoords.length === 0) continue;
+
+            let minR = Math.min(...itemCoords.map(p => p.r)), maxR = Math.max(...itemCoords.map(p => p.r));
+            let minC = Math.min(...itemCoords.map(p => p.c)), maxC = Math.max(...itemCoords.map(p => p.c));
+            let pRows = maxR - minR + 1, pCols = maxC - minC + 1;
+            let shapeMatrix = Array.from({ length: pRows }, () => Array(pCols).fill(0));
+            itemCoords.forEach(p => { shapeMatrix[p.r - minR][p.c - minC] = 1; });
+
+            if (num > 10 && itemCoords.length === 4) { if (Math.random() > 0.3) { shapeMatrix = ADVANCED_SHAPES[Math.floor(Math.random() * ADVANCED_SHAPES.length)]; } }
+
+            let thisPieceCount = 0;
+            for(let i=0; i<shapeMatrix.length; i++) { for(let j=0; j<shapeMatrix[i].length; j++) { if(shapeMatrix[i][j] === 1) thisPieceCount++; } }
+            actualBlocksSum += thisPieceCount;
+
+            let finalShape = JSON.parse(JSON.stringify(shapeMatrix)); let rotateTimes = Math.floor(Math.random() * 4);
+            for(let k=0; k<rotateTimes; k++) { finalShape = rotateMatrix(finalShape); }
+
+            piecesInfo.push({ id: id, color: COLORS[id % COLORS.length], shape: finalShape, isLocked: false, gX: -1, gY: -1, initialShapeBackup: JSON.parse(JSON.stringify(finalShape)) });
+        }
+
+        if (actualBlocksSum !== playableCells || piecesInfo.length < 3) { return generateSingleLevelSmooth(num); }
+
+        if (num >= 16) {
+            let lockCount = num <= 30 ? 1 : (num <= 45 ? 2 : 3); let shuffled = [...piecesInfo].sort(() => Math.random() - 0.5); let lockedActual = 0;
+            for(let i=0; i<shuffled.length; i++) {
+                if (lockedActual >= lockCount) break;
+                let targetPiece = piecesInfo.find(p => p.id === shuffled[i].id); let originalCoords = [];
+                for(let r=0; r<rows; r++) { for(let c=0; c<cols; c++) { if (mapGrid[r][c] === targetPiece.id) originalCoords.push({r, c}); } }
+                let minR = Math.min(...originalCoords.map(p => p.r)), maxR = Math.max(...originalCoords.map(p => p.r));
+                let minC = Math.min(...originalCoords.map(p => p.c)), maxC = Math.max(...originalCoords.map(p => p.c));
+                let origMatrix = Array.from({ length: maxR - minR + 1 }, () => Array(maxC - minC + 1).fill(0));
+                originalCoords.forEach(p => { origMatrix[p.r - minR][p.c - minC] = 1; });
+                targetPiece.shape = origMatrix; targetPiece.isLocked = true; targetPiece.gX = minC; targetPiece.gY = minR; lockedActual++;
+            }
+        }
+        return { level: num, cols, rows, bonus: num * 10 + 40, requireColorMatch, obstacles, pieces: piecesInfo };
+    }
+
+    function fillSubRect(grid, startC, startR, w, h, id) {
+        for(let r = startR; r < startR + h; r++) { for(let c = startC; c < startC + w; c++) { grid[r][c] = id; } }
+    }
+
+    function calculateAllSolutions() {
+        const lvl = currentLvlData; allSolutions = []; currentSolViewerIdx = 0;
+        let grid = Array.from({ length: lvl.rows }, () => Array(lvl.cols).fill(null));
+        lvl.obstacles.forEach(o => { grid[o[1]][o[0]] = "OBSTACLE"; });
+
+        let workingPieces = lvl.pieces.map(p => {
+            let rotations = []; let currentShape = p.shape;
+            for(let rot=0; rot<4; rot++) {
+                let str = JSON.stringify(currentShape); if(!rotations.includes(str)) rotations.push(str);
+                currentShape = rotateMatrix(currentShape);
+            }
+            return { id: p.id, color: p.color, isLocked: p.isLocked, lx: p.gX, ly: p.gY, shapes: rotations.map(s => JSON.parse(s)) };
+        });
+
+        workingPieces.forEach(p => {
+            if(p.isLocked) {
+                let shp = p.shapes[0]; 
+                for(let r=0; r<shp.length; r++) { for(let c=0; c<shp[0].length; c++) { if(shp[r][c] === 1) grid[p.ly + r][p.lx + c] = p.color; } }
+            }
+        });
+
+        let dynamicPieces = workingPieces.filter(p => !p.isLocked); let maxIterations = 0; 
+        function backtrack(pIdx) {
+            maxIterations++; if (allSolutions.length >= 12 || maxIterations > 20000) return; 
+            if (pIdx === dynamicPieces.length) {
+                if (!lvl.requireColorMatch || validateColorAdjacency(lvl, grid)) { allSolutions.push(JSON.parse(JSON.stringify(grid))); } return;
+            }
+            let p = dynamicPieces[pIdx];
+            for (let shp of p.shapes) {
+                let pr = shp.length, pc = shp[0].length;
+                for (let y = 0; y <= lvl.rows - pr; y++) {
+                    for (let x = 0; x <= lvl.cols - pc; x++) {
+                        let canPlace = true;
+                        for (let r = 0; r < pr; r++) {
+                            for (let c = 0; c < pc; c++) { if (shp[r][c] === 1 && grid[y + r][x + c] !== null) { canPlace = false; break; } }
+                            if (!canPlace) break;
+                        }
+                        if (canPlace) {
+                            for (let r = 0; r < pr; r++) { for (let c = 0; c < pc; c++) { if (shp[r][c] === 1) grid[y + r][x + c] = p.color; } }
+                            backtrack(pIdx + 1);
+                            for (let r = 0; r < pr; r++) { for (let c = 0; c < pc; c++) { if (shp[r][c] === 1) grid[y + r][x + c] = null; } }
+                        }
+                    }
+                }
+            }
+        }
+        backtrack(0);
+    }
+
+    function loadLevel(idx) {
+        winModal.style.display = 'none'; document.getElementById('solution-viewer').style.display = 'none';
+        document.getElementById('toggle-sol-btn').style.display = 'inline-block'; boardEl.innerHTML = ''; rackEl.innerHTML = '';
+        
+        const oldPieces = gameContainer.querySelectorAll('.piece'); oldPieces.forEach(p => p.remove());
+        document.getElementById('level-val').innerText = idx + 1;
+        
+        if (!currentLvlData || currentLvlData.level !== (idx + 1)) { currentLvlData = generateSingleLevelSmooth(idx + 1); }
+        const lvl = currentLvlData; calculateAllSolutions();
+
+        if(allSolutions.length === 0 && !lvl.isLocked) { currentLvlData = null; loadLevel(idx); return; }
+
+        const pTitle = document.getElementById('phase-title');
+        if (idx < 5) pTitle.innerText = `階段一：幾何萌芽 (熟悉方塊，共 ${lvl.pieces.length} 塊)`;
+        else if (idx < 10) pTitle.innerText = `階段二：空間擴張 (4x4 棋盤挑戰)`;
+        else if (idx < 20) pTitle.innerText = `階段三：高級幾何 (不規則不對稱晶片)`;
+        else if (idx < 35) pTitle.innerText = `階段四：矩陣偽裝 (多枚預鎖定零件)`;
+        else pTitle.innerText = `階段五：神祇考驗 (多重連通性極限限制)`;
+
+        if (lvl.requireColorMatch) ruleBar.className = "rule-active"; else ruleBar.className = "";
+
+        boardEl.style.width = `${lvl.cols * cellSize}px`; 
+        boardEl.style.height = `${lvl.rows * cellSize}px`;
+        boardEl.style.gridTemplateColumns = `repeat(${lvl.cols}, 1fr)`;
+        boardEl.style.gridTemplateRows = `repeat(${lvl.rows}, 1fr)`;
+
+        for (let r = 0; r < lvl.rows; r++) {
+            for (let c = 0; c < lvl.cols; c++) {
+                const cell = document.createElement('div'); cell.className = 'cell';
+                if (lvl.obstacles.some(o => o[0] === c && o[1] === r)) cell.className = 'cell obstacle';
+                boardEl.appendChild(cell);
+            }
+        }
+
+        let rackOffset = 15;
+        lvl.pieces.forEach((p) => {
+            const data = { id: p.id, color: p.color, shape: JSON.parse(JSON.stringify(p.shape)), currentGridX: p.gX, currentGridY: p.gY, isLocked: p.isLocked };
+            const pieceEl = document.createElement('div'); pieceEl.className = 'piece'; pieceEl.dataset.pid = p.id;
+
+            if (p.isLocked) {
+                pieceEl.classList.add('locked'); renderPieceBlocks(pieceEl, data); gameContainer.appendChild(pieceEl);
+                setTimeout(() => {
+                    const bRect = boardEl.getBoundingClientRect(), cRect = gameContainer.getBoundingClientRect();
+                    pieceEl.style.left = `${(bRect.left - cRect.left) + p.gX * cellSize}px`; pieceEl.style.top = `${(bRect.top - cRect.top) + p.gY * cellSize}px`;
+                }, 10);
+            } else {
+                pieceEl.style.left = `20px`; pieceEl.style.top = `${rackOffset}px`;
+                renderPieceBlocks(pieceEl, data); setupDragAndDrop(pieceEl, data); rackEl.appendChild(pieceEl);
+                rackOffset += (data.shape.length * cellSize) + 20; 
+            }
+        });
+        updateUI();
+
+        document.getElementById('rule-modal-title').innerText = `⚔️ 關卡 ${idx + 1} 任務簡報`;
+        const extraRuleEl = document.getElementById('rule-modal-extra');
+        if (lvl.requireColorMatch) { extraRuleEl.style.display = 'block'; } else { extraRuleEl.style.display = 'none'; }
+        startRuleModal.style.display = 'flex';
+    }
+
+    function closeRuleModal() {
+        playSound('click'); startRuleModal.style.display = 'none';
+    }
+
+    function resetCurrentLevelPieces() {
+        playSound('click'); if (!currentLvlData) return;
+        const piecesEls = document.querySelectorAll('.piece:not(.locked)'); let rackOffset = 15;
+
+        currentLvlData.pieces.forEach((p) => {
+            const el = document.querySelector(`.piece[data-pid="${p.id}"]`); if (!el || p.isLocked) return;
+            let targetData = currentLvlData.pieces.find(pItem => pItem.id == el.dataset.pid);
+            if (targetData && targetData.initialShapeBackup) { targetData.shape = JSON.parse(JSON.stringify(targetData.initialShapeBackup)); }
+
+            targetData.gX = -1; targetData.gY = -1; targetData.currentGridX = -1; targetData.currentGridY = -1;
+            const updatedDataProxy = { id: targetData.id, color: targetData.color, shape: targetData.shape, currentGridX: -1, currentGridY: -1, isLocked: false };
+            renderPieceBlocks(el, updatedDataProxy);
+
+            if (el.parentElement !== rackEl) { rackEl.appendChild(el); }
+            el.style.left = `20px`; el.style.top = `${rackOffset}px`;
+            rackOffset += (updatedDataProxy.shape.length * cellSize) + 20;
+        });
+        updateUI();
+    }
+
+    function replayCurrentLevel() {
+        playSound('click');
+        if (currentLvlData) { currentLvlData.pieces.forEach(p => { if(!p.isLocked) { p.gX = -1; p.gY = -1; p.shape = JSON.parse(JSON.stringify(p.initialShapeBackup)); } }); }
+        loadLevel(currentLevelIdx);
+    }
+
+    function renderPieceBlocks(pieceEl, data) {
+        pieceEl.innerHTML = ''; const rows = data.shape.length, cols = data.shape[0].length;
+        pieceEl.style.gridTemplateRows = `repeat(${rows}, 1fr)`; pieceEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        pieceEl.style.width = `${cols * cellSize}px`; pieceEl.style.height = `${rows * cellSize}px`;
+
+        const targetSkinConfig = SKIN_SHOP.find(s => s.id === currentSkin) || SKIN_SHOP[0];
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const block = document.createElement('div'); block.className = `block ${targetSkinConfig.class}`;
+                if (data.shape[r][c] === 1) {
+                    block.style.backgroundColor = data.color; if(currentSkin === 'neon') block.style.color = data.color;
+                    if(data.isLocked) { block.style.backgroundImage = 'radial-gradient(rgba(0,0,0,0.4) 15%, transparent 45%)'; block.style.filter = 'brightness(0.7)'; }
+                } else { block.style.visibility = 'hidden'; }
+                pieceEl.appendChild(block);
+            }
+        }
+        pieceEl.dataset.gX = data.currentGridX; pieceEl.dataset.gY = data.currentGridY; pieceEl.dataset.shapeStr = JSON.stringify(data.shape);
+    }
+
+    function rotateMatrix(matrix) {
+        const r = matrix.length, c = matrix[0].length; let t = Array.from({ length: c }, () => Array(r).fill(0));
+        for (let i = 0; i < r; i++) { for (let j = 0; j < c; j++) { t[j][r - 1 - i] = matrix[i][j]; } }
+        return t;
+    }
+
+    function setupDragAndDrop(el, data) {
+        if (data.isLocked) return;
+
+        el.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            activePiece = { el, data }; hasMovedSignificantly = false;
+            dragStartX = e.clientX; dragStartY = e.clientY;
+            
+            const pRect = el.getBoundingClientRect(), cRect = gameContainer.getBoundingClientRect();
+            pieceStartX = pRect.left - cRect.left; pieceStartY = pRect.top - cRect.top;
+
+            if (el.parentElement === rackEl) { gameContainer.appendChild(el); }
+            el.style.left = `${pieceStartX}px`; el.style.top = `${pieceStartY}px`; el.style.zIndex = 1000;
+        });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        if (!activePiece) return;
+        let deltaX = e.clientX - dragStartX, deltaY = e.clientY - dragStartY;
+        if (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5) { hasMovedSignificantly = true; }
+        if (hasMovedSignificantly) {
+            activePiece.el.style.left = `${pieceStartX + deltaX}px`; activePiece.el.style.top = `${pieceStartY + deltaY}px`;
+        }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+        if (!activePiece) return;
+        const currentActive = activePiece; activePiece = null; currentActive.el.style.zIndex = 10;
+        
+        if (!hasMovedSignificantly) {
+            playSound('click');
+            currentActive.data.shape = rotateMatrix(currentActive.data.shape);
+            renderPieceBlocks(currentActive.el, currentActive.data);
+            snapToGrid(currentActive.el, currentActive.data);
+            checkWinCondition();
+        } else {
+            snapToGrid(currentActive.el, currentActive.data); checkWinCondition();
+        }
+    });
+
+    function snapToGrid(el, data) {
+        const boardRect = boardEl.getBoundingClientRect(), elRect = el.getBoundingClientRect(), containerRect = gameContainer.getBoundingClientRect();
+        let gridX = Math.round((elRect.left - boardRect.left) / cellSize), gridY = Math.round((elRect.top - boardRect.top) / cellSize);
+        const lvl = currentLvlData; const pRows = data.shape.length, pCols = data.shape[0].length;
+
+        if (gridX >= 0 && gridX + pCols <= lvl.cols && gridY >= 0 && gridY + pRows <= lvl.rows) {
+            let hitObstacle = false;
+            for(let r=0; r<pRows; r++) {
+                for(let c=0; c<pCols; c++) {
+                    if(data.shape[r][c] === 1 && lvl.obstacles.some(o => o[0] === (gridX + c) && o[1] === (gridY + r))) hitObstacle = true;
+                }
+            }
+            if (hitObstacle || isOverlapCheck(gridX, gridY, data.id, data.shape)) { returnToRack(el, data); } 
+            else {
+                playSound('drop'); data.currentGridX = gridX; data.currentGridY = gridY;
+                el.dataset.gX = gridX; el.dataset.gY = gridY; el.dataset.shapeStr = JSON.stringify(data.shape);
+                el.style.left = `${(boardRect.left - containerRect.left) + gridX * cellSize}px`; el.style.top = `${(boardRect.top - containerRect.top) + gridY * cellSize}px`;
+            }
+        } else { returnToRack(el, data); }
+    }
+
+    function isOverlapCheck(targetX, targetY, currentId, currentShape) {
+        let overlap = false;
+        document.querySelectorAll('.piece').forEach(otherEl => {
+            if (otherEl.dataset.pid == currentId) return;
+            let oX = parseInt(otherEl.dataset.gX), oY = parseInt(otherEl.dataset.gY);
+            let oShape = JSON.parse(otherEl.dataset.shapeStr || "[]");
+            if (!isNaN(oX) && oX !== -1) {
+                for (let r1 = 0; r1 < currentShape.length; r1++) {
+                    for (let c1 = 0; c1 < currentShape[0].length; c1++) {
+                        if (currentShape[r1][c1] === 0) continue;
+                        for (let r2 = 0; r2 < oShape.length; r2++) {
+                            for (let c2 = 0; c2 < oShape[0].length; c2++) {
+                                if (oShape[r2][c2] === 1 && (targetX + c1 === oX + c2) && (targetY + r1 === oY + r2)) overlap = true;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        return overlap;
+    }
+
+    function returnToRack(el, data) {
+        data.currentGridX = -1; data.currentGridY = -1; el.dataset.gX = -1; el.dataset.gY = -1; el.dataset.shapeStr = JSON.stringify(data.shape);
+        if(el.parentElement !== rackEl) rackEl.appendChild(el);
+        const lvl = currentLvlData; let idx = lvl.pieces.findIndex(p => p.id === data.id);
+        
+        let rackOffset = 15;
+        for (let i = 0; i < idx; i++) { 
+            if (!lvl.pieces[i].isLocked) {
+                const associatedEl = document.querySelector(`.piece[data-pid="${lvl.pieces[i].id}"]`);
+                let currentRenderedRows = associatedEl ? JSON.parse(associatedEl.dataset.shapeStr || "[]").length : lvl.pieces[i].shape.length;
+                rackOffset += (currentRenderedRows * cellSize) + 20; 
+            }
+        }
+        el.style.left = `20px`; el.style.top = `${rackOffset}px`;
+    }
+
+    function checkWinCondition() {
+        const lvl = currentLvlData; const targetBlocksCount = (lvl.cols * lvl.rows) - lvl.obstacles.length;
+        let currentPlacedCount = 0; let boardGrid = Array.from({ length: lvl.rows }, () => Array(lvl.cols).fill(null));
+
+        document.querySelectorAll('.piece').forEach(el => {
+            let gX = parseInt(el.dataset.gX || "-1"), gY = parseInt(el.dataset.gY || "-1");
+            let color = lvl.pieces.find(p => p.id == el.dataset.pid).color;
+            if (gX !== -1) {
+                let shape = JSON.parse(el.dataset.shapeStr || "[]");
+                for(let r=0; r<shape.length; r++) {
+                    for(let c=0; c<shape[0].length; c++) { if(shape[r][c] === 1) { currentPlacedCount++; boardGrid[gY + r][gX + c] = color; } }
+                }
+            }
+        });
+
+        if (currentPlacedCount !== targetBlocksCount) return;
+        if (lvl.requireColorMatch && !validateColorAdjacency(lvl, boardGrid)) { playSound('error'); alert("🧩 雖然填滿了，但相同顏色的積木未相連！"); return; }
+
+        setTimeout(() => {
+            playSound('win'); let isFirstClear = (currentLevelIdx == maxUnlockedLevelIdx);
+            if (isFirstClear) {
+                score += lvl.bonus; document.getElementById('win-bonus-text').innerText = `解構成功！首次獲得：+${lvl.bonus} ★`;
+                maxUnlockedLevelIdx = Math.min(49, maxUnlockedLevelIdx + 1);
+            } else { document.getElementById('win-bonus-text').innerText = `關卡重溫完成！`; }
+            document.getElementById('score-val').innerText = score; saveProgress(); winModal.style.display = 'flex'; updateUI();
+        }, 200);
+    }
+
+    function validateColorAdjacency(lvl, grid) {
+        let colorTotalCounts = {};
+        for(let r=0; r<lvl.rows; r++) {
+            for(let c=0; c<lvl.cols; c++) {
+                let color = grid[r][c]; if(color && color !== "OBSTACLE") colorTotalCounts[color] = (colorTotalCounts[color] || 0) + 1;
+            }
+        }
+        for (let targetColor in colorTotalCounts) {
+            let startR = -1, startC = -1;
+            for(let r=0; r<lvl.rows; r++) {
+                for(let c=0; c<lvl.cols; c++) { if(grid[r][c] === targetColor) { startR = r; startC = c; break; } }
+                if(startR !== -1) break;
+            }
+            let visited = Array.from({ length: lvl.rows }, () => Array(lvl.cols).fill(false));
+            let queue = [[startR, startC]]; visited[startR][startC] = true; let connectedCount = 0;
+            while(queue.length > 0) {
+                let [currR, currC] = queue.shift(); connectedCount++; let dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+                for(let [dr, dc] of dirs) {
+                    let newR = currR + dr, newC = currC + dc;
+                    if(newR >= 0 && newR < lvl.rows && newC >= 0 && newC < lvl.cols) {
+                        if(!visited[newR][newC] && grid[newR][newC] === targetColor) { visited[newR][newC] = true; queue.push([newR, newC]); }
+                    }
+                }
+            }
+            if (connectedCount !== colorTotalCounts[targetColor]) return false;
+        }
+        return true;
+    }
+
+    function showSolutionsPanel() { playSound('click'); document.getElementById('toggle-sol-btn').style.display = 'none'; document.getElementById('solution-viewer').style.display = 'flex'; renderMiniBoardSolution(); }
+
+    function renderMiniBoardSolution() {
+        const lvl = currentLvlData; const miniEl = document.getElementById('mini-board');
+        miniEl.innerHTML = ''; miniEl.style.width = `${lvl.cols * 25}px`; miniEl.style.height = `${lvl.rows * 25}px`; miniEl.style.gridTemplateColumns = `repeat(${lvl.cols}, 1fr)`;
+
+        if(allSolutions.length === 0) {
+            document.getElementById('sol-counter').innerText = `已記錄獨家解法`;
+            miniEl.innerHTML = "<div style='color:#94a3b8;padding:12px;font-size:12px;'>這關幾何佈局極其奧妙！</div>"; return;
+        }
+
+        document.getElementById('sol-counter').innerText = `解法 ${currentSolViewerIdx + 1} / ${allSolutions.length}`;
+        let targetGrid = allSolutions[currentSolViewerIdx];
+        for (let r = 0; r < lvl.rows; r++) {
+            for (let c = 0; c < lvl.cols; c++) {
+                const block = document.createElement('div'); block.style.border = '1px solid rgba(255,255,255,0.1)'; block.style.boxSizing = 'border-box';
+                let val = targetGrid[r][c];
+                if (val === "OBSTACLE") block.style.backgroundColor = '#334155';
+                else if (val) block.style.backgroundColor = val;
+                miniEl.appendChild(block);
+            }
+        }
+    }
+
+    function changeSolIdx(dir) {
+        playSound('click'); if(allSolutions.length === 0) return;
+        currentSolViewerIdx += dir;
+        if (currentSolViewerIdx < 0) currentSolViewerIdx = allSolutions.length - 1;
+        if (currentSolViewerIdx >= allSolutions.length) currentSolViewerIdx = 0;
+        renderMiniBoardSolution();
+    }
+
+    // 🚀 【終極修正】空間防禦型智能提示系統 (修復：出界、堆疊、障礙重疊 Bug)
+    function buyHint() {
+        if (allSolutions.length === 0) { playSound('error'); alert("⚠️ 提示矩陣正在進行量子重算，目前無法獲取解法！"); return; }
+        
+        if (score < 50) { playSound('error'); alert("❌ 您的代幣不足！獲取高維提示需要 50★。"); return; }
+
+        const lvl = currentLvlData;
+        const unplacedPieces = [];
+        document.querySelectorAll('.piece:not(.locked)').forEach(el => {
+            let gX = parseInt(el.dataset.gX || "-1");
+            if (gX === -1) { unplacedPieces.push(el); }
+        });
+
+        if (unplacedPieces.length === 0) { playSound('error'); alert("💡 所有的積木都已經在場上了，請微調它們的位置，或是點擊重置！"); return; }
+
+        // 扣除資產
+        score -= 50; updateUI();
+
+        // 隨機抽選一塊還沒被放上棋盤的積木
+        const luckyEl = unplacedPieces[Math.floor(Math.random() * unplacedPieces.length)];
+        const targetPid = parseInt(luckyEl.dataset.pid);
+        const targetColor = lvl.pieces.find(p => p.id === targetPid).color;
+
+        // 從標準解法 (首選第一套有效解) 中尋找這塊積木的「真正完美合法坐標與姿態」
+        const targetGridSolution = allSolutions[0];
+        let correctMinR = 99, correctMinC = 99;
+        let correctMaxR = -1, correctMaxC = -1;
+
+        for (let r = 0; r < lvl.rows; r++) {
+            for (let c = 0; c < lvl.cols; c++) {
+                if (targetGridSolution[r][c] === targetColor) {
+                    if (r < correctMinR) correctMinR = r; if (r > correctMaxR) correctMaxR = r;
+                    if (c < correctMinC) correctMinC = c; if (c > correctMaxC) correctMaxC = c;
+                }
+            }
+        }
+
+        // 1. 還原正確的完美旋轉姿態矩陣
+        let idealRows = correctMaxR - correctMinR + 1;
+        let idealCols = correctMaxC - correctMinC + 1;
+        let idealShape = Array.from({ length: idealRows }, () => Array(idealCols).fill(0));
+        for (let r = correctMinR; r <= correctMaxR; r++) {
+            for (let c = correctMinC; c <= correctMaxC; c++) {
+                if (targetGridSolution[r][c] === targetColor) { idealShape[r - correctMinR][c - correctMinC] = 1; }
+            }
+        }
+
+        // 2. 將積木強行賦予最完美的數據並渲染
+        let memoryData = lvl.pieces.find(p => p.id === targetPid);
+        memoryData.shape = idealShape; 
+        memoryData.currentGridX = correctMinC;
+        memoryData.currentGridY = correctMinR;
+
+        // 3. 移動並定位 DOM 元素，確保不出界
+        if (luckyEl.parentElement !== gameContainer) { gameContainer.appendChild(luckyEl); }
+        renderPieceBlocks(luckyEl, memoryData);
+
+        const boardRect = boardEl.getBoundingClientRect(), containerRect = gameContainer.getBoundingClientRect();
+        luckyEl.style.left = `${(boardRect.left - containerRect.left) + correctMinC * cellSize}px`;
+        luckyEl.style.top = `${(boardRect.top - containerRect.top) + correctMinR * cellSize}px`;
+
+        playSound('drop');
+        updateUI();
+
+        // 4. 檢查是否觸發勝利
+        checkWinCondition();
+    }
+
+    function updateUI() {
+        document.getElementById('score-val').innerText = score;
+        document.getElementById('home-score-val').innerText = score;
+    }
+
+    function nextLevel() {
+        playSound('click'); winModal.style.display = 'none';
+        currentLevelIdx = Math.min(49, currentLevelIdx + 1);
+        currentLvlData = null; loadLevel(currentLevelIdx);
+    }
+
+    // 啟動加載
+    window.onload = () => { initProgress(); renderHomeScreen(); };
+</script>
+
+</body>
+</html>
